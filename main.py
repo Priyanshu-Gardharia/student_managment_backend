@@ -13,9 +13,9 @@ connection = psycopg2.connect(
 )
 
 class Student(BaseModel):
-    id: int
-    name: str
-    course: str
+    id: int = None
+    name: str = None
+    course: str = None
 
 # Get All Students
 @app.get('/students')
@@ -76,3 +76,31 @@ def update_student_record(id: int, student: Student):
         raise HTTPException(status_code=200, detail="Student record updated successfully")
     except psycopg2.IntegrityError:
         raise HTTPException(status_code=400, detail="ID already exists")
+
+#Partial Update Student Record
+@app.patch('/students/{id}')
+def partial_update_student_record(id: int, student: Student):
+    cursor = connection.cursor()
+    if(student.id != None):
+        cursor.execute('UPDATE students SET id = %s WHERE id = %s', (student.id, id))
+    if(student.name != None):
+        cursor.execute('UPDATE students SET name = %s WHERE id = %s', (student.name, id))
+    if(student.course != None):
+        cursor.execute('UPDATE students SET course = %s WHERE id = %s', (student.course, id))
+    if(cursor.rowcount == 0):
+        cursor.close()
+        raise HTTPException(status_code=404, detail="Student not found")
+    connection.commit()
+    cursor.close()
+    raise HTTPException(status_code=200, detail="Student record partially updated successfully")  
+
+@app.delete('/students/{id}')
+def delete_student_record(id: int):
+    cursor = connection.cursor()
+    cursor.execute('DELETE FROM students WHERE id = %s', (id,))
+    connection.commit()
+    if(cursor.rowcount == 0):
+        cursor.close()
+        raise HTTPException(status_code=404, detail="Student not found")
+    cursor.close()
+    raise HTTPException(status_code=200, detail="Student record deleted successfully")
